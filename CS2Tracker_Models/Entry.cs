@@ -1,5 +1,6 @@
-using CS2Tracker_DTOs.SharedDTOs.EntriesDTOs;
 using CS2Tracker_Common.Enums;
+using CS2Tracker_DTOs.SharedDTOs.EntriesDTOs;
+using CS2Tracker_Models.Helpers;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,7 @@ namespace CS2Tracker_Models
             BuyPrice = createEntryDTO.BuyPrice;
             SheetId = createEntryDTO.SheetId;
             SkinInfo = skinInfo;
-            Name = skinInfo.Name;
+            MarketHashName = Cs2MarketHashNameHelper.BuildMarketHashName(skinInfo);
             CreatedAt = DateTime.UtcNow;
         }
         //Legacy entry ctor
@@ -55,10 +56,8 @@ namespace CS2Tracker_Models
     //    }
         [Key]
         public int Id { get; set; }
-
         [Required]
-        [MaxLength(EntryNameMaxLen),MinLength(EntryNameMinLen)]
-        public string Name { get; set; } = string.Empty;
+        public string MarketHashName { get; set; } = string.Empty;
         public int Quantity { get; set; } = 1;
         [Required]
         [EnumDataType(typeof(EntryStatus))]

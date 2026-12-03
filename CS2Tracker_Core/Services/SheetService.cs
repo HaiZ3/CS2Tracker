@@ -43,7 +43,6 @@ namespace CS2Tracker_Core.Services
             await _context.Sheets.AddAsync(sheet);
             await _context.SaveChangesAsync();
 
-
             return ServiceResult.Ok();
         }
 
@@ -147,7 +146,7 @@ namespace CS2Tracker_Core.Services
                       new EntryDisplayDTO
                       (
                       e.Id,
-                      e.SkinInfo.MarketHashName,
+                      e.MarketHashName,
                       e.Quantity,
                       e.Status.ToString(),
                       e.Profit,

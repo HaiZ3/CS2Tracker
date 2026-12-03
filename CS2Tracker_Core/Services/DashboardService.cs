@@ -11,105 +11,108 @@ namespace CS2Tracker_Core.Services
     public class DashboardService : IDashboardService
     {
         private readonly CS2TrackerContext _context;
-        private readonly ISheetService _sheetService;
+        private readonly IMarketplacePriceService _marketplacePriceService;
 
-        public DashboardService(CS2TrackerContext context, ISheetService sheetService)
+        public DashboardService(CS2TrackerContext context,IMarketplacePriceService marketplacePriceService)
         {
             _context = context;
-            _sheetService = sheetService;
+            _marketplacePriceService = marketplacePriceService;
         }
 
         public async Task<ServiceResultGeneric<DashBoardSummaryDTO>> GetSheetDashboardAsync(string userId)
         {
-            ICollection<Sheet> sheets = await _context.Sheets
+            List<Sheet> sheets = await _context.Sheets
                 .Include(s => s.Entries)
                 .ThenInclude(e => e.SkinInfo)
                 .Where(s => s.UserId == userId)
                 .ToListAsync();
 
-            List<DashboardSheetDTO> dashboardSheetDTOs = new List<DashboardSheetDTO>();
+            var allEntries = sheets.SelectMany(s => s.Entries).ToList();
+            var openEntries = allEntries.Where(e => e.Status == EntryStatus.Open).ToList();
+            var closedEntries = allEntries.Where(e => e.Status == EntryStatus.Closed).ToList();
 
-            decimal totalProfit = 0;
-            decimal totalUnrealizedProfit = 0;
-            int openEntries = 0;
-            decimal totalCapitalInOpenEntries = 0;
-            decimal cost = 0;
-            int closedEntries = 0;
-            int profitableEntries = 0;
+            decimal openCapital = openEntries.Sum(e => e.BuyPrice * e.Quantity);
+            decimal realizedProfit = closedEntries.Sum(e => e.Profit.GetValueOrDefault());
+            decimal closedCost = closedEntries.Sum(e => e.BuyPrice * e.Quantity);
+            int wins = closedEntries.Count(e => e.Profit > 0);
+
             decimal weightedReturn = 0;
-            decimal winRate = 0;
+            if (closedCost > 0)
+            {
+                weightedReturn = realizedProfit / closedCost;
+            }
 
-            decimal totalCapitalInSheets = sheets
-                .SelectMany(s => s.Entries)
+            decimal winRate = 0;
+            if (closedEntries.Count > 0)
+            {
+                winRate = (decimal)wins / closedEntries.Count;
+            }
+
+            var unrealizedProfitRes = await GetUnrealizedProfitAsync(openEntries);
+            decimal unrealizedProfit = 0;
+
+            if (unrealizedProfitRes.Success)
+            {
+                unrealizedProfit = unrealizedProfitRes.Data;
+            }
+
+
+            var summary = new DashBoardSummaryDTO
+            {
+                TotalProfit = realizedProfit,
+                TotalCapitalInOpenEntries = openCapital,
+                TotalUnrealizedProfit = unrealizedProfit,
+                OpenEntries = openEntries.Count,
+                WeightedReturn = weightedReturn,
+                WinRate = winRate,
+                Sheets = sheets.Select(s => BuildSheetRow(s, openCapital).Data).ToList()
+            };
+
+            return ServiceResultGeneric<DashBoardSummaryDTO>.Ok(summary);
+        }
+
+        private ServiceResultGeneric<DashboardSheetDTO> BuildSheetRow(Sheet sheet, decimal totalOpenCapital)
+        {
+            var openCapital = sheet.Entries
                 .Where(e => e.Status == EntryStatus.Open)
                 .Sum(e => e.BuyPrice * e.Quantity);
 
-            foreach (var sheet in sheets)
+            decimal allocation = 0;
+            if (totalOpenCapital > 0)
             {
-                var res = await _sheetService.GetSheetEntriesCurrentMarketPricesAndAllocationPerEntry(sheet);
-
-                decimal? capitalInSheet = sheet.Entries
-                    .Where(e => e.Status == EntryStatus.Open)
-                    .Sum(e => e.BuyPrice * e.Quantity);
-
-                decimal? allocationPerSheet = totalCapitalInSheets > 0
-                    ? capitalInSheet / totalCapitalInSheets
-                    : null;
-
-                dashboardSheetDTOs.Add(new DashboardSheetDTO()
-                {
-                    Id = sheet.Id,
-                    Name = sheet.Name,
-                    CapitalInOpenEntries = capitalInSheet ?? 0,
-                    Allocation = allocationPerSheet ?? 0,
-                    RealizedProfit = sheet.Entries.Sum(e => e.Profit ?? 0),
-                    OpenEntries = sheet.Entries.Count(e => e.Status == EntryStatus.Open)
-                });
-
-                foreach (var entry in res.Data)
-                {
-                    if (entry.Status == EntryStatus.Open.ToString())
-                    {
-                        totalCapitalInOpenEntries += entry.BuyPrice;
-                        openEntries++;
-                        totalUnrealizedProfit += entry.UnrealizedProfit ?? 0;
-                    }
-                    else
-                    {
-                        totalProfit += entry.Profit ?? 0;
-                        cost += entry.BuyPrice * entry.Quantity;
-                        closedEntries++;
-                        if (entry.Profit > 0)
-                        {
-                            profitableEntries++;
-                        }
-                    }
-                }
+                allocation = openCapital / totalOpenCapital;
             }
 
-
-
-            if (cost > 0)
+            var res = new DashboardSheetDTO
             {
-                weightedReturn = totalProfit / cost;
-            }
-            if(closedEntries > 0)
-            {
-                winRate = (decimal)profitableEntries / closedEntries;
-            }
-
-            DashBoardSummaryDTO sheetDisplayDashboardDTO = new DashBoardSummaryDTO()
-            {
-                TotalProfit = totalProfit,
-                TotalUnrealizedProfit = totalUnrealizedProfit,
-                TotalCapitalInOpenEntries = totalCapitalInOpenEntries,
-                OpenEntries = openEntries,
-                WeightedReturn = weightedReturn,
-                WinRate = winRate,
-                Sheets = dashboardSheetDTOs
+                Id = sheet.Id,
+                Name = sheet.Name,
+                RealizedProfit = sheet.Entries
+                    .Where(e => e.Status == EntryStatus.Closed)
+                    .Sum(e => e.Profit.GetValueOrDefault()),
+                OpenEntries = sheet.Entries.Count(e => e.Status == EntryStatus.Open),
+                CapitalInOpenEntries = openCapital,
+                Allocation = allocation
             };
 
-            return ServiceResultGeneric<DashBoardSummaryDTO>.Ok(sheetDisplayDashboardDTO);
+            return ServiceResultGeneric<DashboardSheetDTO>.Ok(res);
+        }
+        private async Task<ServiceResultGeneric<decimal>> GetUnrealizedProfitAsync(List<Entry> entries)
+        {
+            decimal unrealizedProfit = 0;
+            foreach (Entry entry in entries)
+            {
+                var res = await _marketplacePriceService.GetSkinMarketplacePrice(entry.MarketHashName);
+                if (res.Success)
+                {
+                    decimal youpin = Math.Abs(res.Data.Prices.Youpin?.Ask ?? 0) - entry.BuyPrice;
+                    decimal csfloat = Math.Abs(res.Data.Prices.Csfloat?.Ask ?? 0) - entry.BuyPrice;
+
+                    decimal higherPrice = Math.Max(youpin, csfloat);
+                    unrealizedProfit += higherPrice;
+                }
+            }
+            return ServiceResultGeneric<decimal>.Ok(unrealizedProfit);
         }
     }
 }

@@ -1,0 +1,12 @@
+﻿@model DashboardSheetDTO
+<tr>
+    <td>
+        <a asp-controller="Sheets" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a>
+    </td>
+    <td class="text-end @(Model.RealizedProfit >= 0 ? "profit-pos" : "profit-neg")">
+        @Model.RealizedProfit.ToString("0.00")
+    </td>
+    <td class="text-center">@Model.OpenEntries</td>
+    <td class="text-end">@Model.CapitalInOpenEntries.ToString("0.00")</td>
+    <td class="text-end">@Model.Allocation.ToString("P2")</td>
+</tr>

@@ -101,7 +101,7 @@ namespace CS2Tracker_MVC.Controllers
             {
                 EntryId = res.Data.Id,
                 SheetId = res.Data.SheetId,
-                Name = res.Data.Name,
+                Name = res.Data.MarketHashName,
                 BuyPrice = res.Data.BuyPrice,
                 DateBought = res.Data.DateBought,
                 DateSold = DateTime.UtcNow
@@ -128,7 +128,7 @@ namespace CS2Tracker_MVC.Controllers
                 return RedirectToAction("Details", "Sheets");
             }
 
-            model.Name = entry.Data.Name;
+            model.Name = entry.Data.MarketHashName;
             model.DateBought = entry.Data.DateBought;
             model.BuyPrice = entry.Data.BuyPrice;
             model.SheetId = entry.Data.SheetId;
@@ -171,7 +171,7 @@ namespace CS2Tracker_MVC.Controllers
                 EntryId = res.Data.Id,
                 SheetId = res.Data.SheetId,
                 Float = res.Data.SkinInfo.Float,
-                Name = res.Data.Name,
+                Name = res.Data.MarketHashName,
                 SkinCondition = res.Data.SkinInfo.SkinCondition,
                 SkinVariant = res.Data.SkinInfo.SkinVariant,
                 DateBought = res.Data.DateBought,

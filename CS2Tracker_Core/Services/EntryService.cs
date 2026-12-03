@@ -47,7 +47,6 @@ namespace CS2Tracker_Core.Services
             {
                 SkinInfo skinInfo = new SkinInfo(createEntryDTO.SkinInfo); ;
 
-                skinInfo.SetMarketHashName();
                 skinInfo.SetItemType();
 
                 switch (skinInfo.ItemType)
@@ -155,7 +154,7 @@ namespace CS2Tracker_Core.Services
             EntryDisplayDTO? entry = sheetRes.Data!.Entries.Select(e => new EntryDisplayDTO
             (
                     e.Id,
-                    e.SkinInfo.MarketHashName,
+                    e.MarketHashName,
                     e.Quantity,
                     e.Status.ToString(),
                     e.Profit,

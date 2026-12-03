@@ -68,17 +68,7 @@
                 <tbody>
                     @foreach (var sheet in Model.Sheets)
                     {
-                        <tr>
-                            <td>
-                                <a asp-controller="Sheets" asp-action="Details" asp-route-id="@sheet.Id">@sheet.Name</a>
-                            </td>
-                            <td class="text-end @(sheet.RealizedProfit >= 0 ? "profit-pos" : "profit-neg")">
-                                @sheet.RealizedProfit.ToString("0.00")
-                            </td>
-                            <td class="text-center">@sheet.OpenEntries</td>
-                            <td class="text-end">@sheet.CapitalInOpenEntries.ToString("0.00")</td>
-                            <td class="text-end">@sheet.Allocation.ToString("P2")</td>
-                        </tr>
+                        <partial name="_SheetRowPartial" model="sheet"></partial>
                     }
                 </tbody>
             </table>

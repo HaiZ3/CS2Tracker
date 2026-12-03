@@ -28,8 +28,6 @@ namespace CS2Tracker_Models
         [Required]
         [MaxLength(SkinInfoNameMaxLen),MinLength(SkinInfoNameMinLen)]
         public string Name { get; set; } = string.Empty;
-        public string MarketHashName { get; set; } = string.Empty;
-
         public decimal? Float
         {
             get;
@@ -51,10 +49,6 @@ namespace CS2Tracker_Models
         public void SetItemType()
         {
             ItemType = Cs2ItemTypeHelper.GetItemType(Name);
-        }
-        public void SetMarketHashName()
-        {
-            MarketHashName = Cs2MarketHashNameHelper.BuildMarketHashName(this);
         }
     }
 }

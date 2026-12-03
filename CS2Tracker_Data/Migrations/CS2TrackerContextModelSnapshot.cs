@@ -74,10 +74,9 @@ namespace CS2Tracker_Data.Migrations
                     b.Property<DateTime?>("DateSold")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("MarketHashName")
                         .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
@@ -194,10 +193,6 @@ namespace CS2Tracker_Data.Migrations
 
                     b.Property<int>("ItemType")
                         .HasColumnType("int");
-
-                    b.Property<string>("MarketHashName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name")
                         .IsRequired()
