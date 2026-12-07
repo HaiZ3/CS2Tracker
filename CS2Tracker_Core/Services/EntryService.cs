@@ -1,10 +1,12 @@
 using CS2Tracker_Common.Enums;
+using CS2Tracker_Common.Helpers;
 using CS2Tracker_Common.Responses;
 using CS2Tracker_Core.Interfaces.IServices;
 using CS2Tracker_Data.Context;
 using CS2Tracker_DTOs.SharedDTOs.EntriesDTOs;
 using CS2Tracker_DTOs.SharedDTOs.EntriesDTOs.MarketPricesDTOs.SingleItemDTOs;
 using CS2Tracker_Models;
+using CS2Tracker_MVC.Services;
 using Microsoft.EntityFrameworkCore;
 using static CS2Tracker_Common.ErrorMessages.EntryErrorMessages;
 using static CS2Tracker_Common.ErrorMessages.SheetErrorMessages;
@@ -45,22 +47,18 @@ namespace CS2Tracker_Core.Services
 
             try
             {
-                SkinInfo skinInfo = new SkinInfo(createEntryDTO.SkinInfo); ;
+                SkinInfo skinInfo = new SkinInfo(createEntryDTO.SkinInfo);
 
                 skinInfo.SetItemType();
 
-                switch (skinInfo.ItemType)
-                {
-                    case ItemType.Pistol or ItemType.Rifle or ItemType.SMG or ItemType.SniperRifle
-                           or ItemType.Shotgun or ItemType.MachineGun or ItemType.Knife or ItemType.Gloves:
+                bool hasWearValue = Cs2ItemTypeHelper.DoesItemHaveWearValue(skinInfo.ItemType);
 
-                        if(skinInfo.SkinCondition == SkinCondition.Unknown || skinInfo.SkinVariant == SkinVariant.Unknown)
-                        {
-                            return ServiceResult.Fail("Invalid Condition or Variant");
-                        }
-                        break;
-                    default:
-                        break;
+                if (!hasWearValue)
+                {
+                    if(skinInfo.SkinCondition != null)
+                    {
+                        return ServiceResult.Fail("This item does not have a Condition value");
+                    }
                 }
 
                 Entry entry = new Entry(createEntryDTO, skinInfo);

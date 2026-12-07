@@ -2,6 +2,7 @@ using CS2Tracker_Common.Enums;
 using CS2Tracker_Common.Responses;
 using CS2Tracker_Core.Interfaces.IServices;
 using CS2Tracker_Data.Context;
+using CS2Tracker_DTOs.SharedDTOs;
 using CS2Tracker_DTOs.SharedDTOs.EntriesDTOs;
 using CS2Tracker_DTOs.SharedDTOs.EntriesDTOs.MarketPricesDTOs.SingleItemDTOs;
 using CS2Tracker_DTOs.SharedDTOs.SheetDTOs;
@@ -112,102 +113,112 @@ namespace CS2Tracker_Core.Services
             return ServiceResultGeneric<ICollection<SheetDisplayDTO>>.Ok(sheets);
         }
 
-        public async Task<ServiceResultGeneric<SheetDisplayWithEntriesDTO>> GetSheetDetailsById(string userId, int sheetId)
+        public async Task<ServiceResultGeneric<SheetDisplayWithEntriesDTO>> GetSheetDetailsById(
+            string userId, int sheetId, int page, int pageSize, string? search = null, EntryStatus? status = null)
         {
             Sheet? sheet = await _context.Sheets
-                .Include(s => s.Entries)
-                .ThenInclude(s => s.SkinInfo)
-                .FirstOrDefaultAsync(
-                s => s.Id == sheetId
-                && s.UserId == userId
-                );
+                .FirstOrDefaultAsync(s => s.Id == sheetId && s.UserId == userId);
 
             if (sheet == null)
             {
                 return ServiceResultGeneric<SheetDisplayWithEntriesDTO>.Fail(SheetNotFound);
             }
 
-            var res = await GetSheetEntriesCurrentMarketPricesAndAllocationPerEntry(sheet);
+            // Allocation denominator uses the whole sheet, regardless of filters
+            decimal totalCapitalInOpenEntries = await _context.Entries
+                .Where(e => e.SheetId == sheetId && e.Status == EntryStatus.Open)
+                .SumAsync(e => e.BuyPrice * e.Quantity);
 
-            ICollection<EntryDisplayDTO> entryDisplayDtos = res.Data!;
+            var validNames = await _context.Entries
+                .Where(e => e.SheetId == sheetId)
+                .Include(e => e.SkinInfo)
+                .ToListAsync();
 
-            SheetDisplayWithEntriesDTO sheetDisplayDto = new(sheet.Id, sheet.Name, sheet.SheetType.ToString(), sheet.CreatedAt, sheet.UpdatedAt, entryDisplayDtos);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                string term = search.Trim();
+                validNames = validNames.Where(e => e.MarketHashName.Contains(term)).ToList();
+            }
 
-            return ServiceResultGeneric<SheetDisplayWithEntriesDTO>.Ok(sheetDisplayDto);
+            if (status.HasValue)
+            {
+                validNames = validNames.Where(e => e.Status == status.Value).ToList();
+            }
+
+            int totalCount = validNames.Count;
+
+            var entries = validNames
+                .OrderBy(e => e.Status)
+                .ThenByDescending(e => e.BuyPrice)
+                .ThenByDescending(e => e.DateBought)
+                .ThenBy(e => e.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            var rows = await BuildEntryRowsAsync(entries, totalCapitalInOpenEntries);
+
+            var paged = new PagedResult<EntryDisplayDTO>
+            {
+                Items = rows,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount
+            };
+
+            var dto = new SheetDisplayWithEntriesDTO(
+                sheet.Id, sheet.Name, sheet.SheetType.ToString(), sheet.CreatedAt, sheet.UpdatedAt, paged);
+
+            return ServiceResultGeneric<SheetDisplayWithEntriesDTO>.Ok(dto);
         }
-        public async Task<ServiceResultGeneric<ICollection<EntryDisplayDTO>>> GetSheetEntriesCurrentMarketPricesAndAllocationPerEntry(Sheet sheet)
+
+        private async Task<List<EntryDisplayDTO>> BuildEntryRowsAsync(List<Entry> entries, decimal totalCapitalInOpenEntries)
         {
-            List<EntryDisplayDTO> entryDisplayDtos = sheet
-                  .Entries
-                  .OrderBy(e => e.Status)
-                  .ThenByDescending(e => e.BuyPrice)
-                  .ThenByDescending(e => e.DateBought)
-                  .Select(e =>
-                      new EntryDisplayDTO
-                      (
-                      e.Id,
-                      e.MarketHashName,
-                      e.Quantity,
-                      e.Status.ToString(),
-                      e.Profit,
-                      e.Return,
-                      e.DateBought,
-                      e.DateSold,
-                      e.HoldDays,
-                      e.BuyPrice,
-                      e.SellPrice,
-                      null,
-                      null
-                      )
-                  )
-                  .ToList();
+            var rows = entries.Select(e => new EntryDisplayDTO(
+                e.Id,
+                e.MarketHashName,
+                e.Quantity,
+                e.Status.ToString(),
+                e.Profit,
+                e.Return,
+                e.DateBought,
+                e.DateSold,
+                e.HoldDays,
+                e.BuyPrice,
+                e.SellPrice,
+                null,
+                null)).ToList();
 
-            decimal totalCapitalInOpenEntries = entryDisplayDtos
-                .Where(e => e.Status == EntryStatus.Open.ToString())
-                .Sum(e => e.Quantity * e.BuyPrice);
+            var openRows = rows
+                .Where(r => r.Status == EntryStatus.Open.ToString())
+                .ToList();
 
+            // Warm the cache for this page's skins in one call
+            await _marketplacePriceService.GetSkinsMarketPlacePrices(openRows.Select(r => r.Name).Distinct().ToArray());
 
-            string[] marketHashNames = new string[entryDisplayDtos.Count];
-
-            for (int i = 0; i < entryDisplayDtos.Count; i++)
+            foreach (var row in openRows)
             {
-                marketHashNames[i] = entryDisplayDtos[i].Name;
+                decimal capital = row.BuyPrice * row.Quantity;
+
+                decimal allocation = 0;
+                if (totalCapitalInOpenEntries > 0)
+                {
+                    allocation = capital / totalCapitalInOpenEntries;
+                }
+                row.Allocation = allocation;
+
+                var res = await _marketplacePriceService.GetSkinMarketplacePrice(row.Name);
+
+                if (res.Success)
+                {
+                    row.YouPinPrice = res.Data!.Prices.Youpin?.Ask;
+                    row.CsFloatPrice = res.Data!.Prices.Csfloat?.Ask;
+                    row.YouPinUrl = res.Data!.Links?.Youpin;
+                    row.CsFloatUrl = res.Data!.Links?.Csfloat;
+                }
             }
 
-            ServiceResult loadMarketpacePricesInCache = await _marketplacePriceService.GetSkinsMarketPlacePrices(marketHashNames);
-
-            foreach (var entry in entryDisplayDtos)
-            {
-                if (entry.Status == EntryStatus.Closed.ToString())
-                {
-                    continue;
-                }
-
-                //Compute the allocation as a % per open entry as a total of all the entries
-                decimal capitalInOpenEntry = entry.BuyPrice * entry.Quantity;
-
-                decimal allocationInOpenEntry = capitalInOpenEntry / totalCapitalInOpenEntries;
-
-                entry.Allocation = allocationInOpenEntry;
-
-                ServiceResultGeneric<SkinPriceSingleDTO> res = await _marketplacePriceService.GetSkinMarketplacePrice(entry.Name);
-
-                if (!res.Success)
-                {
-                    entry.YouPinPrice = null;
-                    entry.CsFloatPrice = null;
-                    entry.YouPinUrl = null;
-                    entry.CsFloatUrl = null;
-                }
-                else
-                {
-                    entry.YouPinPrice = res.Data!.Prices.Youpin?.Ask;
-                    entry.CsFloatPrice = res.Data!.Prices.Csfloat?.Ask;
-                    entry.YouPinUrl = res.Data!.Links?.Youpin;
-                    entry.CsFloatUrl = res.Data!.Links?.Csfloat;
-                }
-            }
-            return ServiceResultGeneric<ICollection<EntryDisplayDTO>>.Ok(entryDisplayDtos);
+            return rows;
         }
     }
 }

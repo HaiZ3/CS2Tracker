@@ -21,7 +21,9 @@ namespace CS2Tracker_Models
             Name = skinInfoRequestDTO.Name;
             Float = skinInfoRequestDTO.Float;
             SkinVariant = skinInfoRequestDTO.SkinVariant;
-            SkinCondition = skinInfoRequestDTO.SkinCondition;
+            SkinCondition = skinInfoRequestDTO.SkinCondition == CS2Tracker_Common.Enums.SkinCondition.Unknown
+                ? null
+                : skinInfoRequestDTO.SkinCondition;
         }
         [Key]
         public int Id { get; set; }
@@ -40,7 +42,7 @@ namespace CS2Tracker_Models
         }
 
         public ItemType ItemType { get; set; }
-        public SkinCondition SkinCondition { get; set; }
+        public SkinCondition? SkinCondition { get; set; }
         public SkinVariant SkinVariant { get; set; }
 
         public int EntryId { get; set; }

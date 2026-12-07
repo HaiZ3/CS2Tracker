@@ -2,6 +2,7 @@
 using CS2Tracker_Core.Interfaces.IServices;
 using CS2Tracker_DTOs.SharedDTOs.EntriesDTOs;
 using CS2Tracker_Models;
+using CS2Tracker_MVC.Services;
 using CS2Tracker_MVC.ViewModels.Entries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,9 +15,11 @@ namespace CS2Tracker_MVC.Controllers
     public class EntriesController : Controller
     {
         private readonly IEntryService _entryService;
-        public EntriesController(IEntryService entryService)
+        private readonly SkinCatalogCache _skinCatalogCache;
+        public EntriesController(IEntryService entryService, SkinCatalogCache skinCatalogCache)
         {
             _entryService = entryService;
+            _skinCatalogCache = skinCatalogCache;
         }
         [HttpGet]
         public IActionResult SkinSuggestions(string q)
@@ -24,7 +27,7 @@ namespace CS2Tracker_MVC.Controllers
             if (string.IsNullOrWhiteSpace(q) || q.Length < 2)
                 return Json(Array.Empty<string>());
 
-            var matches = SkinCatalog.Names
+            var matches = _skinCatalogCache.Names
                 .Where(n => n.Contains(q, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(n => n.IndexOf(q, StringComparison.OrdinalIgnoreCase))
                 .ThenBy(n => n)
@@ -42,7 +45,7 @@ namespace CS2Tracker_MVC.Controllers
         [HttpPost]
         public async Task<IActionResult> Add(CreateEntryViewModel model)
         {
-            if(!SkinCatalog.Names.Any(n => model.SkinName == n))
+            if(!_skinCatalogCache.Names.Any(n => model.SkinName == n))
             {
                 TempData["ErrorMessage"] = "Invalid item name";
                 return View(model);

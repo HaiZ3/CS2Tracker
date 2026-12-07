@@ -1,4 +1,5 @@
-﻿using CS2Tracker_Core.Interfaces.IServices;
+﻿using CS2Tracker_Common.Enums;
+using CS2Tracker_Core.Interfaces.IServices;
 using CS2Tracker_DTOs.SharedDTOs.SheetDTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -112,17 +113,20 @@ namespace CS2Tracker_MVC.Controllers
             return RedirectToAction(nameof(All));
         }
         [HttpGet]
-        public async Task<IActionResult> Details(int id)
+        public async Task<IActionResult> Details(int id, int page = 1, string? search = null, EntryStatus? status = null)
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
-            var res = await _sheetService.GetSheetDetailsById(userId, id);
+            var res = await _sheetService.GetSheetDetailsById(userId, id, page, 12, search, status);
 
             if (!res.Success)
             {
                 TempData["ErrorMessage"] = res.ErrorMessage;
                 return RedirectToAction(nameof(All));
             }
+
+            ViewData["Search"] = search;
+            ViewData["Status"] = status;
 
             return View(res.Data);
         }

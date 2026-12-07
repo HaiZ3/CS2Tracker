@@ -5,6 +5,11 @@
 @{
     ViewData["Title"] = Model.Name;
     ViewData["SheetId"] = Model.Id;
+
+    var entries = Model.Entries;
+    var search = ViewData["Search"] as string;
+    var currentStatus = ViewData["Status"] as EntryStatus?;
+    bool isFiltered = !string.IsNullOrWhiteSpace(search) || currentStatus.HasValue;
 }
 
 <div class="page-header">
@@ -23,10 +28,34 @@
     <span>Updated @Model.UpdatedAt.ToString(DateFormat)</span>
 </div>
 
-@if (Model.Entries == null || !Model.Entries.Any())
+<form method="get" asp-controller="Sheets" asp-action="Details"
+      class="d-flex gap-2 my-3">
+    <input type="hidden" name="id" value="@Model.Id" />
+
+    <input type="text" name="search" value="@search" class="form-control"
+           placeholder="Search by name" />
+
+    <select name="status" class="form-select" style="max-width: 160px;">
+        <option value="" selected="@(currentStatus == null)">All</option>
+        <option value="Open" selected="@(currentStatus == EntryStatus.Open)">Open</option>
+        <option value="Closed" selected="@(currentStatus == EntryStatus.Closed)">Closed</option>
+    </select>
+
+    <button type="submit" class="btn btn-app-primary">Filter</button>
+    <a class="btn btn-app-outline" asp-controller="Sheets" asp-action="Details" asp-route-id="@Model.Id">Clear</a>
+</form>
+
+@if (entries.TotalCount == 0)
 {
     <div class="empty-state">
-        <p>This sheet has no entries yet.</p>
+        @if (isFiltered)
+        {
+            <p>No entries match your filters.</p>
+        }
+        else
+        {
+            <p>This sheet has no entries yet.</p>
+        }
     </div>
 }
 else
@@ -49,11 +78,38 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (EntryDisplayDTO entry in Model.Entries)
+                @foreach (EntryDisplayDTO entry in entries.Items)
                 {
-                    <partial name="_EntryRecord" model="entry"></partial>
+                    <partial name="_EntryRecord" model="entry" />
                 }
             </tbody>
         </table>
     </div>
+
+    @if (entries.TotalPages > 1)
+    {
+        <nav class="d-flex justify-content-center align-items-center gap-3 mt-3">
+            @if (entries.Page > 1)
+            {
+                <a class="btn btn-app-outline btn-sm"
+                   asp-controller="Sheets" asp-action="Details"
+                   asp-route-id="@Model.Id"
+                   asp-route-page="@(entries.Page - 1)"
+                   asp-route-search="@search"
+                   asp-route-status="@currentStatus">Previous</a>
+            }
+
+            <span class="text-secondary">Page @entries.Page of @entries.TotalPages</span>
+
+            @if (entries.Page < entries.TotalPages)
+            {
+                <a class="btn btn-app-outline btn-sm"
+                   asp-controller="Sheets" asp-action="Details"
+                   asp-route-id="@Model.Id"
+                   asp-route-page="@(entries.Page + 1)"
+                   asp-route-search="@search"
+                   asp-route-status="@currentStatus">Next</a>
+            }
+        </nav>
+    }
 }

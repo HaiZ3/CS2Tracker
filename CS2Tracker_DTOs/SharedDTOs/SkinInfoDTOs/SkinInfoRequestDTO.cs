@@ -9,7 +9,7 @@ namespace CS2Tracker_DTOs.SharedDTOs.SkinInfoDTOs
 {
     public class SkinInfoRequestDTO
     {
-        public SkinInfoRequestDTO(string name, decimal? @float, SkinVariant skinVariant, SkinCondition skinCondition)
+        public SkinInfoRequestDTO(string name, decimal? @float, SkinVariant skinVariant, SkinCondition? skinCondition)
         {
             Name = name;
             Float = @float;
@@ -25,6 +25,6 @@ namespace CS2Tracker_DTOs.SharedDTOs.SkinInfoDTOs
         [Required]
         public SkinVariant SkinVariant { get; set; }
         [Required]
-        public SkinCondition SkinCondition { get; set; }
+        public SkinCondition? SkinCondition { get; set; }
     }
 }

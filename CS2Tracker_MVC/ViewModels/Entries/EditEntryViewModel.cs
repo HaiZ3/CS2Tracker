@@ -10,7 +10,7 @@ namespace CS2Tracker_MVC.ViewModels.Entries
         public int SheetId { get; set; }
         public string Name { get; set; } = string.Empty;
         public SkinVariant SkinVariant { get; set; }
-        public SkinCondition SkinCondition { get; set; }
+        public SkinCondition? SkinCondition { get; set; }
         public decimal? Float { get; set; }
 
 

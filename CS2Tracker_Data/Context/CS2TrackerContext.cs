@@ -15,24 +15,13 @@ namespace CS2Tracker_Data.Context
         public DbSet<Sheet> Sheets { get; set; }
         public DbSet<Entry> Entries { get; set; }
         public DbSet<SkinInfo> SkinInfos { get; set; }
-        public DbSet<DailyStat> DailyStats { get; set; }
-        public DbSet<OverallStat> OverallStats { get; set; }
-
+        public DbSet<SkinCatalog> SkinCatalog { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<Entry>()
-                .HasOne(s => s.Sheet)
-                .WithMany(e => e.Entries)
-                .HasForeignKey(s => s.SheetId);
-
-            modelBuilder.Entity<SkinInfo>()
-                .HasOne(s => s.Entry)
-                .WithOne(e => e.SkinInfo)
-                .HasForeignKey<SkinInfo>(s => s.EntryId)
-                .OnDelete(DeleteBehavior.Cascade);
-
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(CS2TrackerContext).Assembly);
+;
             foreach (var property in modelBuilder.Model
                 .GetEntityTypes()
                 .SelectMany(t => t.GetProperties())

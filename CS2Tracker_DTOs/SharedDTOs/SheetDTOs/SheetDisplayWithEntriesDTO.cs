@@ -11,7 +11,7 @@ namespace CS2Tracker_DTOs.SharedDTOs.SheetDTOs
         {
             
         }
-        public SheetDisplayWithEntriesDTO(int id, string name, string type, DateTime createdAt, DateTime updatedAt, ICollection<EntryDisplayDTO> entries)
+        public SheetDisplayWithEntriesDTO(int id, string name, string type, DateTime createdAt, DateTime updatedAt, PagedResult<EntryDisplayDTO> entries)
         {
             Id = id;
             Name = name;
@@ -26,6 +26,6 @@ namespace CS2Tracker_DTOs.SharedDTOs.SheetDTOs
         public string Type { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
-        public ICollection<EntryDisplayDTO> Entries { get; set; }
+        public PagedResult<EntryDisplayDTO> Entries { get; set; }
     }
 }

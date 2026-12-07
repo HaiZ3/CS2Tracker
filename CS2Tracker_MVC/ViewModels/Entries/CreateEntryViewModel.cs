@@ -36,9 +36,8 @@ namespace CS2Tracker_MVC.ViewModels.Entries
         [Display(Name = "Variant")]
         public SkinVariant SkinVariant { get; set; }
 
-        [Required]
         [Display(Name = "Condition")]
-        public SkinCondition SkinCondition { get; set; }
+        public SkinCondition? SkinCondition { get; set; }
 
         public CreateEntryDTO ToDto() =>
             new CreateEntryDTO(

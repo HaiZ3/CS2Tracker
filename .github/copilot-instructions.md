@@ -34,3 +34,7 @@ Instructions in explicitly invoked learning workflows take precedence over this 
 A successful interaction is not merely that the code works.
 
 A successful interaction is that the learner can explain the reasoning, predict behavior, debug similar problems, and apply the same ideas independently.
+
+## Project-Specific Rules
+
+* The CS2Tracker_Tests project now references the production project containing the services, so service unit tests can be added there.

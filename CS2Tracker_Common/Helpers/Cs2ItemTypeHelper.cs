@@ -127,5 +127,21 @@ namespace CS2Tracker_Common.Helpers
 
             return false;
         }
+        public static bool DoesItemHaveWearValue(ItemType itemType)
+        {
+            return itemType switch
+            {
+                ItemType.Pistol or 
+                ItemType.SMG or 
+                ItemType.Shotgun or
+                ItemType.Rifle or 
+                ItemType.SniperRifle or 
+                ItemType.MachineGun or
+                ItemType.Knife or 
+                ItemType.Gloves
+                 => true,
+                _ => false
+            };
+        }
     }
 }

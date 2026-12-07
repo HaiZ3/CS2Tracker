@@ -16,11 +16,9 @@ namespace CS2Tracker_Core.Interfaces.IServices
 
         public Task<ServiceResultGeneric<ICollection<SheetDisplayDTO>>> GetSheetsIdsByUserId(string userId);
         public Task<ServiceResult> CreateSheetAsync(string userId, string name, SheetType sheetType);
-        public Task<ServiceResultGeneric<SheetDisplayWithEntriesDTO>> GetSheetDetailsById(string userId, int sheetId);
+        Task<ServiceResultGeneric<SheetDisplayWithEntriesDTO>> GetSheetDetailsById(string userId, int sheetId, int page, int pageSize, string? search = null, EntryStatus? status = null);
         public Task<ServiceResult> DeleteSheetAsync(string userId,int sheetId);
         public Task<ServiceResult> EditSheetAsync(string userId, SheetEditDTO sheet);
         public Task<ServiceResultGeneric<SheetEditDTO>> GetSheetForEditAsync(string userId,int sheetId);
-        public Task<ServiceResultGeneric<ICollection<EntryDisplayDTO>>> GetSheetEntriesCurrentMarketPricesAndAllocationPerEntry(Sheet sheet);
-
     }
 }

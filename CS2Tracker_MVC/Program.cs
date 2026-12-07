@@ -1,7 +1,7 @@
-using CS2Tracker_Common.Helpers;
 using CS2Tracker_Core.Interfaces.IServices;
 using CS2Tracker_Core.Services;
 using CS2Tracker_Data.Context;
+using CS2Tracker_MVC.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using static CS2Tracker_Common.Validations.ModelValidations;
@@ -10,12 +10,14 @@ namespace CS2Tracker_MVC
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-            var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+            var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
             builder.Services.AddDbContext<CS2TrackerContext>(options =>
                 options.UseSqlServer(connectionString));
 
@@ -40,15 +42,23 @@ namespace CS2Tracker_MVC
             builder.Services.AddScoped<IEntryService, EntryService>();
             builder.Services.AddScoped<ISheetService, SheetService>();
             builder.Services.AddScoped<IDashboardService, DashboardService>();
-
+            builder.Services.AddScoped<SkinCatalogSeeder>();
+            builder.Services.AddSingleton<SkinCatalogCache>();
 
             // External APIs
             builder.Services.AddMemoryCache();
-
             builder.Services.AddHttpClient<IMarketplacePriceService, MarketplacePriceService>();
 
-
             var app = builder.Build();
+
+            using (var scope = app.Services.CreateScope())
+            {
+                var seeder = scope.ServiceProvider.GetRequiredService<SkinCatalogSeeder>();
+                await seeder.SeedAsync();
+            }
+
+            var skinCatalogCache = app.Services.GetRequiredService<SkinCatalogCache>();
+            await skinCatalogCache.LoadAsync();
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
@@ -76,7 +86,7 @@ namespace CS2Tracker_MVC
                 pattern: "{controller=Home}/{action=Home}")
                 .WithStaticAssets();
 
-            app.Run();
+            await app.RunAsync();
         }
     }
 }

@@ -22,37 +22,6 @@ namespace CS2Tracker_Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("CS2Tracker_Models.DailyStat", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("TotalDailyInvested")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<decimal>("TotalDailyProfit")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<decimal>("TotalDailyVolume")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("TradeCount")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("DailyStats");
-                });
-
             modelBuilder.Entity("CS2Tracker_Models.Entry", b =>
                 {
                     b.Property<int>("Id")
@@ -106,43 +75,6 @@ namespace CS2Tracker_Data.Migrations
                     b.ToTable("Entries");
                 });
 
-            modelBuilder.Entity("CS2Tracker_Models.OverallStat", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("BuyVolume")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<DateTime>("CreationDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("LastUpdated")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("SellVolume")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("TotalHoldDays")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("TotalProfit")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("TradeCount")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("OverallStats");
-                });
-
             modelBuilder.Entity("CS2Tracker_Models.Sheet", b =>
                 {
                     b.Property<int>("Id")
@@ -176,6 +108,26 @@ namespace CS2Tracker_Data.Migrations
                     b.ToTable("Sheets");
                 });
 
+            modelBuilder.Entity("CS2Tracker_Models.SkinCatalog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SkinCatalog");
+                });
+
             modelBuilder.Entity("CS2Tracker_Models.SkinInfo", b =>
                 {
                     b.Property<int>("Id")
@@ -199,7 +151,7 @@ namespace CS2Tracker_Data.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
-                    b.Property<int>("SkinCondition")
+                    b.Property<int?>("SkinCondition")
                         .HasColumnType("int");
 
                     b.Property<int>("SkinVariant")
